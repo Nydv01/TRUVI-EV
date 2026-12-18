@@ -306,6 +306,18 @@ def _read_stats_from_file(out_path, split):
 
 
 def main():
+    global CHUNK_SIZE, CHECKPOINT_EVERY, NLI_BATCH_SIZE
+    import torch
+    if torch.cuda.is_available():
+        device = "cuda"
+        CHUNK_SIZE = 1000
+        CHECKPOINT_EVERY = 1
+        NLI_BATCH_SIZE = 128
+    elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+        device = "mps"
+    else:
+        device = "cpu"
+
     parser = argparse.ArgumentParser(
         description="TRUVI-EV: Compute verification signals (Phases 6-9)"
     )
@@ -337,14 +349,6 @@ def main():
     print("=" * 70)
     flush()
 
-    # Detect device
-    import torch
-    if torch.cuda.is_available():
-        device = "cuda"
-    elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
-        device = "mps"
-    else:
-        device = "cpu"
     print(f"\n[DEVICE] Using: {device}")
     flush()
 

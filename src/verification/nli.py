@@ -75,15 +75,30 @@ def compute_nli_for_pairs(
     if not pairs:
         return np.array([]).reshape(0, 3)
 
+    use_amp = False
+    try:
+        import torch
+        use_amp = torch.cuda.is_available() and next(nli_model.model.parameters()).is_cuda
+    except Exception:
+        use_amp = False
+
     all_probs = []
     for start in range(0, len(pairs), sub_batch_size):
         batch = pairs[start:start + sub_batch_size]
         # CrossEncoder.predict() returns raw logits
-        raw_logits = nli_model.predict(
-            batch,
-            batch_size=batch_size,
-            show_progress_bar=False
-        )
+        if use_amp:
+            with torch.cuda.amp.autocast(dtype=torch.float16):
+                raw_logits = nli_model.predict(
+                    batch,
+                    batch_size=batch_size,
+                    show_progress_bar=False
+                )
+        else:
+            raw_logits = nli_model.predict(
+                batch,
+                batch_size=batch_size,
+                show_progress_bar=False
+            )
 
         # Apply softmax to convert logits -> probabilities
         raw_logits = np.array(raw_logits)
