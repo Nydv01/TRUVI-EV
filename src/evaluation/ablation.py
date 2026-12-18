@@ -105,10 +105,12 @@ def train_and_evaluate(X_train, y_train, X_val, y_val, X_test, y_test,
     X_te_t = torch.FloatTensor(X_te).to(device)
 
     weight_tensor = torch.FloatTensor(class_weights).to(device) if class_weights is not None else None
-    criterion = (
-        FocalLoss(weight=weight_tensor, gamma=1.5, label_smoothing=0.02).to(device)
-        if improved else nn.CrossEntropyLoss()
-    )
+    if improved:
+        criterion = FocalLoss(weight=weight_tensor, gamma=1.5, label_smoothing=0.02).to(device)
+    elif weight_tensor is not None:
+        criterion = nn.CrossEntropyLoss(weight=weight_tensor)
+    else:
+        criterion = nn.CrossEntropyLoss()
 
     input_dim = len(feature_indices)
     hidden_dims = (256, 128, 64) if improved else (128, 64, 32)
@@ -187,9 +189,10 @@ def train_and_evaluate(X_train, y_train, X_val, y_val, X_test, y_test,
 
 def main():
     parser = argparse.ArgumentParser(description="TRUVI-EV Ablation Study (Test Set)")
-    parser.add_argument("--mode", choices=["improved", "paper"], default="improved")
+    parser.add_argument("--mode", choices=["improved", "paper", "weighted_ce"], default="improved")
     args = parser.parse_args()
     improved = args.mode == "improved"
+    weighted_ce_mode = args.mode == "weighted_ce"
 
     print("=" * 70)
     print(f"TRUVI-EV — Phase 15: Ablation Study (Test Set, mode={args.mode})")
@@ -206,7 +209,12 @@ def main():
 
     print(f"  Train: {X_train.shape} | Val: {X_val.shape} | Test: {X_test.shape}")
 
-    cw = compute_dampened_class_weights(y_train, power=0.45).tolist() if improved else None
+    if improved:
+        cw = compute_dampened_class_weights(y_train, power=0.45).tolist()
+    elif weighted_ce_mode:
+        cw = compute_dampened_class_weights(y_train, power=0.5).tolist()
+    else:
+        cw = None
     epochs = 60 if improved else 30
 
     ablations = [

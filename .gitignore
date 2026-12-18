@@ -38,7 +38,7 @@ Thumbs.db
 .ipynb_checkpoints/
 
 # Data directory (Large raw datasets, embeddings, splits, FAISS indices - 1.3GB+)
-data/
+/data/
 *.jsonl
 *.npy
 *.bin

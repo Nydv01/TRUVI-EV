@@ -419,11 +419,12 @@ def train_sklearn_baseline(model, X_train, y_train, X_eval, y_eval,
 def main():
     parser = argparse.ArgumentParser(description="TRUVI-EV Training & Baselines")
     parser.add_argument(
-        "--mode", choices=["improved", "paper"], default="improved",
-        help="Training mode: 'improved' (23 features, dampened FocalLoss, residual gate, val threshold tuning) or 'paper' (17 features, unweighted CE)"
+        "--mode", choices=["improved", "paper", "weighted_ce"], default="improved",
+        help="Training mode: 'improved', 'paper' (17 features, unweighted CE), or 'weighted_ce' (17 features, unweighted vs weighted CE)"
     )
     args = parser.parse_args()
     improved = args.mode == "improved"
+    weighted_ce_mode = args.mode == "weighted_ce"
 
     print("=" * 70)
     print(f"TRUVI-EV — Phases 11-14: Baselines + TRUVI-EV Training ({args.mode})")
@@ -557,7 +558,7 @@ def main():
     else:
         X_tr_in, X_va_in, X_te_in = X_train, X_val, X_test
         feature_names = base_feature_names
-        soft_weights = None
+        soft_weights = compute_dampened_class_weights(y_train, power=0.5).tolist() if weighted_ce_mode else None
         hidden_dims = (128, 64, 32)
         epochs = 30
         print("  Architecture: g = sigmoid(Wx + b) → z = g ⊙ x → MLP(z) → softmax")
@@ -568,28 +569,55 @@ def main():
     X_val_scaled = scaler.transform(X_va_in)
     X_test_scaled = scaler.transform(X_te_in)
 
-    model, history, device = train_truvi_ev(
-        X_train_scaled, y_train, X_val_scaled, y_val,
-        class_weights=soft_weights,
-        hidden_dims=hidden_dims,
-        lr=0.001, epochs=epochs, batch_size=64, patience=15, dropout=0.3,
-        use_focal=improved, focal_gamma=1.5, residual_gate=improved,
-    )
+    if weighted_ce_mode:
+        # Compare Unweighted CE, Dampened Weighted CE (alpha=0.5), and Full Balanced Weighted CE
+        ce_variants = [
+            ("TRUVI-EV (Unweighted CE)", None),
+            ("TRUVI-EV (Weighted CE, alpha=0.5)", soft_weights),
+            ("TRUVI-EV (Weighted CE, balanced)", class_weights.tolist()),
+        ]
+        for label, cw_variant in ce_variants:
+            print(f"\n  Running {label} (weights={[round(float(w), 3) for w in cw_variant] if cw_variant else 'None'})...")
+            v_model, v_hist, v_dev = train_truvi_ev(
+                X_train_scaled, y_train, X_val_scaled, y_val,
+                class_weights=cw_variant,
+                hidden_dims=hidden_dims,
+                lr=0.001, epochs=epochs, batch_size=64, patience=15, dropout=0.3,
+                use_focal=False, residual_gate=False,
+            )
+            vp, _, _ = predict_truvi_ev(v_model, X_val_scaled, v_dev)
+            tp, _, tg = predict_truvi_ev(v_model, X_test_scaled, v_dev)
+            results_val.append(evaluate_model(y_val, vp, label))
+            results_test.append(evaluate_model(y_test, tp, label))
+            # Keep the dampened alpha=0.5 checkpoint as primary saved artifact for weighted_ce mode
+            if "alpha=0.5" in label:
+                model, history, device = v_model, v_hist, v_dev
+                y_pred_val, y_pred_test, gates_test = vp, tp, tg
+                val_m, test_m = results_val[-1], results_test[-1]
+        class_multipliers = None
+    else:
+        model, history, device = train_truvi_ev(
+            X_train_scaled, y_train, X_val_scaled, y_val,
+            class_weights=soft_weights,
+            hidden_dims=hidden_dims,
+            lr=0.001, epochs=epochs, batch_size=64, patience=15, dropout=0.3,
+            use_focal=improved, focal_gamma=1.5, residual_gate=improved,
+        )
 
-    # Validation-only threshold calibration in improved mode
-    _, probs_val, _ = predict_truvi_ev(model, X_val_scaled, device)
-    class_multipliers = tune_class_multipliers(probs_val, y_val) if improved else None
-    if class_multipliers is not None:
-        print(f"  Val-tuned class multipliers: {[round(float(m), 3) for m in class_multipliers]}")
+        # Validation-only threshold calibration in improved mode
+        _, probs_val, _ = predict_truvi_ev(model, X_val_scaled, device)
+        class_multipliers = tune_class_multipliers(probs_val, y_val) if improved else None
+        if class_multipliers is not None:
+            print(f"  Val-tuned class multipliers: {[round(float(m), 3) for m in class_multipliers]}")
 
-    # Predict with calibrated multipliers
-    y_pred_val, probs_val, gates_val = predict_truvi_ev(model, X_val_scaled, device, class_multipliers)
-    y_pred_test, probs_test, gates_test = predict_truvi_ev(model, X_test_scaled, device, class_multipliers)
+        # Predict with calibrated multipliers
+        y_pred_val, probs_val, gates_val = predict_truvi_ev(model, X_val_scaled, device, class_multipliers)
+        y_pred_test, probs_test, gates_test = predict_truvi_ev(model, X_test_scaled, device, class_multipliers)
 
-    val_m = evaluate_model(y_val, y_pred_val, "TRUVI-EV (Gated MLP)")
-    test_m = evaluate_model(y_test, y_pred_test, "TRUVI-EV (Gated MLP)")
-    results_val.append(val_m)
-    results_test.append(test_m)
+        val_m = evaluate_model(y_val, y_pred_val, "TRUVI-EV (Gated MLP)")
+        test_m = evaluate_model(y_test, y_pred_test, "TRUVI-EV (Gated MLP)")
+        results_val.append(val_m)
+        results_test.append(test_m)
 
     print(f"\n  TRUVI-EV Results:")
     print(f"    Val:  Acc={val_m['accuracy']:.4f} F1_macro={val_m['f1_macro']:.4f} F1_w={val_m['f1_weighted']:.4f}")

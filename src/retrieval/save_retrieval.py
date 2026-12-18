@@ -5,7 +5,7 @@ For 8GB RAM systems. Loads model, builds lean corpus lookup, encodes+searches+wr
 import json, numpy as np, time, sys, gc, os
 from pathlib import Path
 
-ROOT = Path('/Users/ydvji/Downloads/capstone/TRUVI-EV')
+ROOT = Path(__file__).resolve().parent.parent.parent
 EV = ROOT / 'data' / 'evidence'
 CL = ROOT / 'data' / 'claims'
 PR = ROOT / 'data' / 'predictions'
