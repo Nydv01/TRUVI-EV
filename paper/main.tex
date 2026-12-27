@@ -1,7 +1,6 @@
-\documentclass[conference]{IEEEtran}
+\documentclass[a4paper, conference]{IEEEtran}
 \IEEEoverridecommandlockouts
 
-\usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{algorithmic}
 \usepackage{graphicx}
@@ -13,9 +12,13 @@
 \usepackage{microtype}
 \usepackage{float}
 
-\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
-\setlength{\intextsep}{9pt plus 2pt minus 2pt}
-\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\intextsep}{5pt plus 1pt minus 1pt}
+\setlength{\floatsep}{4pt plus 1pt minus 1pt}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.90}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.85}
 
 % Pure LaTeX drawing and plotting packages
 \usepackage{tikz}
@@ -32,49 +35,49 @@
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 
+\AtBeginDocument{\renewcommand{\figurename}{Figure}}
+
 \begin{document}
 
-\title{TRUVI-EV: Reliability-Gated Multi-Signal Claim Verification for Hallucination Detection in Large Language Models\\
-{\Large TRUVI-EV: Trustworthy Evidence-Aware Verifier}
-}
+\title{TRUVI-EV: Reliability-Gated Multi-Signal Claim Verification for Hallucination Detection in Large Language Models}
 
-\author{\IEEEauthorblockN{Nitin Yadav, Kanak Holkar, Nirved Kamble, 2\textsuperscript{nd}Vipin Jain}
-\IEEEauthorblockA{\textit{School of Computer Science and Engineering (SCOPE)} \\
-\textit{VIT Bhopal University}\\
-Sehore-466114, Madhya Pradesh India \\
-ORCID:0000-0002-0099-3933 \\
-ydv.nitin2401@gmail.com, kanakholkar05@gmail.com, nirved@gmail.com er.vipinjain@gmail.com}
+\author{\IEEEauthorblockN{{Nitin Yadav\textsuperscript{*}, Kanak Holkar\textsuperscript{*}, Nirved Kamble\textsuperscript{*}, 2\textsuperscript{nd}Vipin Jain\textsuperscript{\dag}}}
+\IEEEauthorblockA{{\textsuperscript{*}\textit{Student}, \textsuperscript{\dag}\textit{Assistant Professor}, \textit{School of Computer Science and Engineering (SCOPE)}} \\
+{\textit{VIT Bhopal University}, Sehore-466114, Madhya Pradesh, India} \\
+{ORCID:0000-0002-0099-3933} \\
+{ydv.nitin2401@gmail.com, kanakholkar05@gmail.com, nirved@gmail.com, er.vipinjain@gmail.com} \\
+{Corresponding author: kanakholkar05@gmail.com}}
 }
 \maketitle
 
 \begin{abstract}
-Though capable of generating syntactically sound text, Large Language Models often produce false claims. In this paper we present TRUVI-EV, a method for checking the accuracy of claims contained within a generated response. Given a generated response, each claim is identified and relevant evidence sentences are retrieved. TRUVI-EV then calculates 17 distinct features including NLI, semantic similarity and retrieval reliability to verify each claim. Based on these features, each claim is classified as Supported, Contradicted or Unverified. On the claims within the RAGTruth dataset, TRUVI-EV out-performed five baseline and ablation models, obtaining a macro-F1 score of 0.3796 and 0.8898 accuracy. Note that because 91\% of claims within the RAGTruth dataset belong to the Supported class, the majority class baseline would achieve an accuracy of 0.9101. Currently, TRUVI-EV is unable to identify Unverified claims and thus received a macro-F1 score of 0 on this class. TRUVI-EV is superior to basic fusion models; however, further improvement is necessary to accurately differentiate between the three classes.
+Though capable of generating syntactically sound text, Large Language Models often produce false claims. In this paper we present TRUVI-EV, a method for checking the accuracy of claims contained within a generated response. Given a generated response, each claim is identified and relevant evidence sentences are retrieved. TRUVI-EV then calculates 17 distinct features including NLI, semantic similarity and retrieval reliability to verify each claim. Based on these features, each claim is classified as Supported, Contradicted or Unverified. On the claims within the RAGTruth dataset, TRUVI-EV out-performed five baseline and ablation models, obtaining a macro-F1 score of 0.3796 and 0.8898 accuracy. Note that because 91\% of claims within the RAGTruth dataset belong to the Supported class, the majority class baseline would achieve an accuracy of 0.9101. Currently, TRUVI-EV is unable to identify Unverified claims and thus received a macro-F1 score of 0 on this class. TRUVI-EV is superior to basic fusion models; however, further improvement is necessary to accurately differentiate between the three classes. We investigate how the reliability gate enhances model performance (accuracy, macro-recall, and Contradicted F1) even when its removal increases unweighted macro-F1. We then evaluate class-weighted cross-entropy on a re-generated 85/15 division (83,041 training and 14,811 validation examples) using the same 16,649 test claims. Applying reduced inverse frequency based weighting ($\alpha=0.5$) leads to enhanced macro-F1 (0.3783) and Contradicted F1 (0.1892) for TRUVI-EV compared to 0.3243 and 0.0202 respectively -- outperforming an ungated MLP (0.3783 vs. 0.3756). However, employing fully balanced weights recovers Unverified (F1=0.1121, macro recall=0.4752) but reduces accuracy to 0.5573 as minority claims continue to co-exist within the model's feature space.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Large Language Models, Hallucination Detection, Claim Verification, Natural Language Inference, Evidence Retrieval, Reliability-Gated Fusion.
+Claim Verification, Evidence Retrieval, Hallucination Detection, Large Language Models, Natural Language Inference, Reliability-Gated Fusion.
 \end{IEEEkeywords}
 
 \section{Introduction}
 
-Large language models (LLMs) have recently been applied to many knowledge intensive tasks including question answering, text summarization, and retrieval-augmented text generation \cite{manakul2023selfcheckgpt, niu2024ragtruth}. In spite of their linguistic fluency, the texts generated by LLMs may be factually inaccurate \cite{sun2024ai}. Evaluating LLM generated texts in their entirety is insufficient to verify the factual correctness of each claim made in the text. Existing approaches for detecting hallucination evaluate whether multiple outputs generated by the same LLM given the same prompt are in agreement \cite{manakul2023selfcheckgpt} or check the internal activations and backpropagated gradients of the model \cite{su2024unsupervised, chen2024inside, hu2024embedding}. Claim-based verification evaluates generated text by individually assessing the correctness of sentences contained in the generated response using reference documents \cite{min2023factscore, hu2024knowledge, akbar2024hallumeasure}. Identifying a reference document which is semantically similar to a given sentence of the generated text is often insufficient to verify the statement because the reference document may contain facts inconsistent with the statement. Thus, claims contained in generated text must be verified individually. How should we address reference documents containing inconsistent facts? Lexical overlap of a reference document with a claim does not necessarily mean the reference document entails the claim. Reference documents may discuss the same concept as that of a claim but contain facts contradicting the claim.
+Large language models (LLMs) have recently been applied to many knowledge intensive tasks including question answering, text summarization, and retrieval-augmented text generation (Manakul, Liusie and Gales, 2023; Niu et al., 2024). In spite of their linguistic fluency, the texts generated by LLMs may be factually inaccurate (Sun et al., 2024). Evaluating LLM generated texts in their entirety is insufficient to verify the factual correctness of each claim made in the text. Existing approaches for detecting hallucination evaluate whether multiple outputs generated by the same LLM given the same prompt are in agreement (Manakul, Liusie and Gales, 2023) or check the internal activations and backpropagated gradients of the model (Chen et al., 2024; Hu et al., 2024b; Su et al., 2024). Claim-based verification evaluates generated text by individually assessing the correctness of sentences contained in the generated response using reference documents (Akbar et al., 2024; Hu et al., 2024a; Min et al., 2023). Identifying a reference document which is semantically similar to a given sentence of the generated text is often insufficient to verify the statement because the reference document may contain facts inconsistent with the statement. Thus, claims contained in generated text must be verified individually. How should we address reference documents containing inconsistent facts? Lexical overlap of a reference document with a claim does not necessarily mean the reference document entails the claim. Reference documents may discuss the same concept as that of a claim but contain facts contradicting the claim.
 
 Our model analyzes several features of claims using a reliability gate. We explore combinations of features of NLI, semantic similarity, evidence retrieval and evidence consensus to determine if they can collectively differentiate true claims from hallucinations. To evaluate our model, we compare it against baseline models that utilize single features, and models with feature ablation. This work makes four main contributions: (i) We propose a model framework, which includes components for claim extraction, evidence retrieval, claim verification, and label classification of claims. (ii) We define 17 features based on NLI, semantic similarity, evidence retrieval, and consensus. (iii) We implement a reliability gate-based model to classify claims. (iv) We perform detailed failure analysis in comparison to baselines.
 
 \section{Related Work}
 
-One way to identify hallucinations in black-box LLMs is to analyze the semantic consistency among multiple generated outputs, as exemplified by SelfCheckGPT \cite{manakul2023selfcheckgpt}. Semantic uncertainty approaches operate in a similar way and analyze variability among outputs without accessing the model parameters or external reference corpora. Unlike the aforementioned methods, some approaches can analyze individual claims in an output response. FActScore breaks down response text into separate claims and validates them using external evidence \cite{min2023factscore}. RefChecker, similar to FActScore, also evaluates response claims using triplets \cite{hu2024knowledge}. HalluMeasure breaks response sentences into separate claims and assesses the statements using structured logic reasoning \cite{akbar2024hallumeasure}. Our method also breaks responses into separate claims. RAGTruth contains about 18,000 response sentences generated by various large language models for a retrieval-augmented generation task, with human evaluation of whether claims in the response are supported, contradicted, or unverified by context documents \cite{niu2024ragtruth}. Since context documents were provided, the data set was similar to our use case. However, several claim labels did not align with our definition of Supported/Contradicted/Unverified; therefore we re-annotated the dataset.
+One way to identify hallucinations in black-box LLMs is to analyze the semantic consistency among multiple generated outputs, as exemplified by SelfCheckGPT (Manakul, Liusie and Gales, 2023). Semantic uncertainty approaches operate in a similar way and analyze variability among outputs without accessing the model parameters or external reference corpora. Unlike the aforementioned methods, some approaches can analyze individual claims in an output response. FActScore breaks down response text into separate claims and validates them using external evidence (Min et al., 2023). RefChecker, similar to FActScore, also evaluates response claims using triplets (Hu et al., 2024a). HalluMeasure breaks response sentences into separate claims and assesses the statements using structured logic reasoning (Akbar et al., 2024). Our method also breaks responses into separate claims. RAGTruth contains about 18,000 response sentences generated by various large language models for a retrieval-augmented generation task, with human evaluation of whether claims in the response are supported, contradicted, or unverified by context documents (Niu et al., 2024). Since context documents were provided, the data set was similar to our use case. However, several claim labels did not align with our definition of Supported/Contradicted/Unverified; therefore we re-annotated the dataset.
 
-Another approach evaluates internal states of LLMs to analyze hallucinations. Some examples of this include MIND, which utilizes hidden states of the model \cite{su2024unsupervised}, INSIDE, which utilizes EigenScores of the model \cite{chen2024inside}, as well as other methods using gradients of the model \cite{hu2024embedding}. Mistakes and hallucinations of transformer based models are previously documented \cite{yu2024mechanistic}. Since we do not have access to internal states of API-accessible LLMs, we assess evidence, and quality of evidence to analyze LLM outputs. Recently, methods to generate fine grained feedback to alleviate hallucinations in vision language models \cite{xiao2025detecting} as well as ways to provide multimodal models with the ability to generate evidence to ground its responses \cite{pang2026steering} have also been proposed. Here we look at various methods to evaluate claims of LLMs, specifically methods utilizing several external evidence sources to identify claims which may not be grounded in reality.
+Another approach evaluates internal states of LLMs to analyze hallucinations. Some examples of this include MIND, which utilizes hidden states of the model (Su et al., 2024), INSIDE, which utilizes EigenScores of the model (Chen et al., 2024), as well as other methods using gradients of the model (Hu et al., 2024b). Mistakes and hallucinations of transformer based models are previously documented (Yu et al., 2024). Since we do not have access to internal states of API-accessible LLMs, we assess evidence, and quality of evidence to analyze LLM outputs. Recently, methods to generate fine grained feedback to alleviate hallucinations in vision language models (Xiao et al., 2025) as well as ways to provide multimodal models with the ability to generate evidence to ground its responses (Pang et al., 2026) have also been proposed. Here we look at various methods to evaluate claims of LLMs, specifically methods utilizing several external evidence sources to identify claims which may not be grounded in reality.
 
 \section{Proposed Method}
 
-Let $R$ represent the response generated by the LLM. Let $C = \{c_1, c_2, \dots, c_m\}$ be the set of claims contained in $R$. For each claim $c_j$, the retriever returns a set of candidate evidence passages $E_j = \{e_1, \dots, e_k\}$. On each claim evidence passage pair we compute features representing Natural Language Inference (NLI), semantic similarity, and attributes from the retriever. Based on the values of the calculated features, we classify each claim as Supported, Contradicted, or Unverified. The last group ``Unverified'' consists of instances where evidence is either inconsistent or inadequate, as opposed to false. A schematic of our proposed framework is depicted in Fig.~\ref{fig:architecture}.
+Let $R$ represent the response generated by the LLM. Let $C = \{c_1, c_2, \dots, c_m\}$ be the set of claims contained in $R$. For each claim $c_j$, the retriever returns a set of candidate evidence passages $E_j = \{e_1, \dots, e_k\}$. On each claim evidence passage pair we compute features representing Natural Language Inference (NLI), semantic similarity, and attributes from the retriever. Based on the values of the calculated features, we classify each claim as Supported, Contradicted, or Unverified. The last group ``Unverified'' consists of instances where evidence is either inconsistent or inadequate, as opposed to false. A schematic of our proposed framework is depicted in Figure~\ref{fig:architecture}.
 
 % FIGURE 1: TRUVI-EV Architecture
 \begin{figure}[t]
 \centering
-\scalebox{0.71}{
+\scalebox{0.66}{
 \begin{tikzpicture}[
     node distance=0.42cm and 0.5cm,
     block/.style={rectangle, draw=black!80, fill=black!5, thick, minimum width=4.5cm, minimum height=0.68cm, align=center, font=\sffamily\small},
@@ -118,9 +121,11 @@ Let $R$ represent the response generated by the LLM. Let $C = \{c_1, c_2, \dots,
 \end{scope}
 \end{tikzpicture}
 }
-\vspace{3pt}
+\vspace{1pt}
 \caption{TRUVI-EV system architecture.}
 \label{fig:architecture}
+
+{\scriptsize\textit{Source: Authors' system design.}}
 \end{figure}
 
 Each sentence in the response is decomposed into independent assertions, which are assessed on an individual basis. For instance, the sentence \textit{``Apple was founded in 1976 and its headquarters is in California''} would be parsed as two distinct claims. Verification and retrieval depend on accurate extraction of these claims.
@@ -129,6 +134,7 @@ Each sentence in the response is decomposed into independent assertions, which a
 \centering
 \caption{Verification Features}
 \label{tab:signals}
+{\scriptsize\textit{Source: Authors' feature design.}}\\[2pt]
 \scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}l c p{4.6cm}@{}}
@@ -159,7 +165,7 @@ We normalize the 17 features of each claim using \texttt{StandardScaler}, fit to
 \begin{equation}
 g = \sigma(W_g x + b_g), \qquad z = g \odot x,
 \end{equation}
-where $\sigma$ represents the element-wise sigmoid function, $W_g \in \mathbb{R}^{17 \times 17}$ represents the weight matrix and $b_g \in \mathbb{R}^{17}$ the bias vector. Since $g$ takes value in range $[0, 1]$ features can only be scaled down, i.e. suppressed, by the gate. To evaluate reliability gated feature fusion we pass $z$ to a three layer multilayer perceptron ($128 \to 64 \to 32$) with Batch Normalization, ReLU and Dropout (0.3). This is coupled with a three way softmax output layer. Loss is minimized using the AdamW optimizer with learning rate $1\times 10^{-3}$ and weight decay $10^{-4}$ using unweighted cross entropy. Learning rate is reduced by a factor of 0.5 with a patience of 5 epochs using \texttt{ReduceLROnPlateau}. The batch size is 64. Models are trained for up to 30 epochs with early stopping patience of 15. The model with the highest macro-$\text{F}_1$ score on the validation set is selected (using seed 42).
+where $\sigma$ represents the element-wise sigmoid function, $W_g \in \mathbb{R}^{17 \times 17}$ represents the weight matrix and $b_g \in \mathbb{R}^{17}$ the bias vector. Since $g$ takes value in range $[0, 1]$ features can only be scaled down, i.e. suppressed, by the gate. To evaluate reliability gated feature fusion we pass $z$ to a three layer multilayer perceptron ($128 \to 64 \to 32$) with Batch Normalization, ReLU and Dropout (0.3). This is coupled with a three way softmax output layer. Loss is minimized using the AdamW optimizer with learning rate $1\times 10^{-3}$ and weight decay $10^{-4}$ using unweighted cross entropy in the primary run. As noted, we also consider class weighted cross-entropy (Section~\ref{sec:weighted_ce}). Here the gate filters out noisy information relating to each claim (retrieval and NLI) prior to passing it to the MLP. Learning rate is reduced by a factor of 0.5 with a patience of 5 epochs using \texttt{ReduceLROnPlateau}. The batch size is 64. Models are trained for up to 30 epochs with early stopping patience of 15. The model with the highest macro-$\text{F}_1$ score on the validation set is selected (using seed 42).
 
 \subsection{Final Decision}
 
@@ -167,7 +173,7 @@ Our model outputs the predicted class, confidence value (using softmax function)
 
 \section{Experimental Setup}
 
-We utilize RAGTruth \cite{niu2024ragtruth} in this study. Table~\ref{tab:ragtruth_split} displays the number of responses and claims. In the overall dataset, 88.5\% of the claims are classified as supported. In the test set, 91.0\% are classified as supported.
+We utilize RAGTruth (Niu et al., 2024) in this study. Table~\ref{tab:ragtruth_split} displays the number of responses and claims. In the overall dataset, 88.5\% of the claims are classified as supported. In the test set, 91.0\% are classified as supported.
 
 Responses in RAGTruth include span annotations of the hallucination found in the response. Claims overlapping with these spans are considered as claims for the verification. Sentences containing less than 10 characters or less than 3 words or not containing factual content (e.g. \textit{``To sum up...''}) are removed. In cases of partial matches between claims and responses, character level or word level overlap of 0.3 or more is considered. Claims are labeled as Contradicted (\textit{evident/subtle conflict}) or Unverified (\textit{evident/subtle lack of basis}) based on the annotated spans, with precedence given to conflict labels. Claims lacking overlap with any response statements are labeled as Supported. To prevent data leakage, 85\% of the responses in the official RAGTruth training split are allocated to the training split, and the remaining 15\% to the validation split. Models are evaluated using the official test split of RAGTruth.
 
@@ -175,6 +181,7 @@ Responses in RAGTruth include span annotations of the hallucination found in the
 \centering
 \caption{Data Split and Class Distribution}
 \label{tab:ragtruth_split}
+{\scriptsize\textit{Source: Derived from RAGTruth (Niu et al., 2024).}}\\[2pt]
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}l r r r r r@{}}
@@ -192,12 +199,13 @@ Total & 17,376 & 114,501 & 101,363 (88.5\%) & 4,928 (4.3\%) & 8,210 (7.2\%) \\
 
 \subsection{Baselines}
 
-All models assess the same set of claims. Baselines B1--B3, and B5 are logistic regression models with L2 regularization using different sets of features. Baseline B4 is a model with 17 features with fixed weights. See Table~\ref{tab:model_architectures} for details.
+All models assess the same set of claims. Baselines B1--B3, and B5 are logistic regression models with L2 regularization and balanced class weights using different sets of features. Baseline B4 is a model with 17 features with fixed weights. See Table~\ref{tab:model_architectures} for details.
 
 \begin{table}[t]
 \centering
 \caption{Compared Models}
 \label{tab:model_architectures}
+{\scriptsize\textit{Source: Authors' experimental setup.}}\\[2pt]
 \scriptsize
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}l l l c@{}}
@@ -216,7 +224,7 @@ B5 & All signals & Logistic regression & 17 \\
 
 \subsection{Performance Measures}
 
-Accuracy, macro precision and recall, along with macro, weighted, and class-specific $\text{F}_1$ scores were used to evaluate model performance. Due to class imbalance, class-specific and macro $\text{F}_1$ scores were used as the primary evaluation metrics. As a baseline, the performance of a majority class predictor was also evaluated (results shown in Table~\ref{tab:ragtruth_split}). In this predictor, all instances were predicted with the label ``Supported''. Performance metrics recall@k and MRR were not used. Precision of class $k$ ($P_k$) is defined as the number of claims predicted with label $k$ divided by the total number of claims predicted with label $k$. Recall of class $k$ ($R_k$) is defined as the number of claims predicted with label $k$ divided by the actual number of claims with label $k$.
+Accuracy, macro precision and recall, along with macro, weighted, and class-specific $\text{F}_1$ scores were used to evaluate model performance. Due to class imbalance, class-specific and macro $\text{F}_1$ scores were used as the primary evaluation metrics. As a baseline, the performance of a majority class predictor was also evaluated (results shown in Table~\ref{tab:ragtruth_split}). In this predictor, all instances were predicted with the label ``Supported''. Performance metrics recall@k and MRR were not used. Precision of class $k$ ($P_k$) is defined as the number of claims correctly predicted with label $k$ divided by the total number of claims predicted with label $k$. Recall of class $k$ ($R_k$) is defined as the number of claims correctly predicted with label $k$ divided by the actual number of claims with label $k$.
 \begin{equation}
 \text{F1}_k = \frac{2 P_k R_k}{P_k + R_k}, \qquad \text{Macro-F1} = \frac{1}{3}\sum_{k=1}^{3} \text{F1}_k.
 \end{equation}
@@ -233,12 +241,13 @@ Code was developed in Python (version 3.10 and above) using PyTorch (version 2.0
 \section{Results and Discussion}
 \label{sec:results}
 
-Performance of the various models, including TRUVI-EV, on the test set is presented in Tables~\ref{tab:merged_results} and~\ref{tab:baseline_class_f1}, and Fig.~\ref{fig:performance_comparison}. Majority class performance is assessed on the labels of the test set.
+Performance of the various models, including TRUVI-EV, on the test set is presented in Tables~\ref{tab:merged_results} and~\ref{tab:baseline_class_f1}, and Figure~\ref{fig:performance_comparison}. Majority class performance is assessed on the labels of the test set.
 
 \begin{table}[t]
 \centering
 \caption{Overall Test Performance}
 \label{tab:merged_results}
+{\scriptsize\textit{Source: Authors' experimental results.}}\\[2pt]
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}l c c c c c@{}}
@@ -260,6 +269,7 @@ B5 & 0.4484 & 0.3612 & 0.4477 & 0.2814 & 0.5666 \\
 \centering
 \caption{Class-Wise Test F1-Scores}
 \label{tab:baseline_class_f1}
+{\scriptsize\textit{Source: Authors' experimental results.}}\\[2pt]
 \scriptsize
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}l c c c@{}}
@@ -283,11 +293,11 @@ B5 & 0.6113 & 0.1226 & 0.1104 \\
 \begin{tikzpicture}
 \begin{axis}[
     width=0.96\columnwidth,
-    height=4.5cm,
+    height=4.3cm,
     ybar=1.5pt,
     bar width=5pt,
     ymin=0,
-    ymax=1.18,
+    ymax=1.34,
     clip=false,
     ylabel={Score},
     ylabel style={font=\scriptsize},
@@ -318,6 +328,7 @@ B5 & 0.6113 & 0.1226 & 0.1104 \\
         rotate=90,
         anchor=west,
         /pgf/number format/fixed,
+        /pgf/number format/fixed zerofill,
         /pgf/number format/precision=3
     }
 ]
@@ -337,6 +348,8 @@ B5 & 0.6113 & 0.1226 & 0.1104 \\
 \end{tikzpicture}
 \caption{Accuracy, macro-F1 and weighted-F1 of baselines B1--B5 and TRUVI-EV on the test set.}
 \label{fig:performance_comparison}
+
+{\scriptsize\textit{Source: Authors' experimental results.}}
 \end{figure}
 
 Among the proposed models, TRUVI-EV gets highest performance on accuracy (0.8898), macro-$\text{F}_1$ (0.3796) and weighted-$\text{F}_1$ (0.8644). In contrast, the performance of model B5 yields a macro-$\text{F}_1$ of 0.2814 and a macro recall of 0.4477, as compared to 0.3796 and 0.3909 respectively of TRUVI-EV. Relative to the majority-class baseline, TRUVI-EV has slightly lower accuracy (0.8898 vs 0.9101) and weighted-$\text{F}_1$ (0.8644 vs 0.8672). Nonetheless, on average TRUVI-EV performs better than the majority class baseline (0.3796 vs 0.3176) since it is able to classify instances of the ``Contradicted'' class with an $\text{F}_1$ score of 0.1964. Due to the high class imbalance of the dataset in favor of ``Supported'' examples, high classification accuracies are attained by most of the models. TRUVI-EV gets an $\text{F}_1$ score of 0.0000 for the class ``Unverified'', while the other models score between 0.08 and 0.11. Thus, TRUVI-EV is unable to identify instances without supporting evidence. This might be due to several factors, including the high degree of class imbalance of the dataset (``Unverified'' instances are 7.4\% of the training dataset), noise in claim-label association, the unavailability of other features representing evidence, etc.
@@ -347,7 +360,7 @@ Analyzing the performance of the baseline models shows numerous shortcomings. Ba
 
 \subsection{Gate Values}
 
-Mean gate values calculated for the 17 features are presented in Fig.~\ref{fig:feature_importance}. Features ``Source match ratio'' (0.585), ``Mean entailment'' (0.572), and ``Contradiction ratio'' (0.535) yielded the highest average scores. ``Mean contradiction'' had the lowest average score (0.221). Although features in each of the four categories showed activity, we cannot determine their importance since the gate mechanism uses standardized feature inputs.
+Mean gate values calculated for the 17 features are presented in Figure~\ref{fig:feature_importance}. Features ``Source match ratio'' (0.585), ``Mean entailment'' (0.572), and ``Contradiction ratio'' (0.535) yielded the highest average scores. ``Mean contradiction'' had the lowest average score (0.221). As mentioned, the gate utilises standardised information. Small values cause information to be reduced for the majority of cases -- and large values allow information to largely pass unaltered.
 
 % FIGURE 3: Learned Feature Importance
 \begin{figure}[t]
@@ -356,7 +369,7 @@ Mean gate values calculated for the 17 features are presented in Fig.~\ref{fig:f
 \begin{axis}[
     scale only axis,
     width=0.54\columnwidth,
-    height=6.7cm,
+    height=5.9cm,
     xbar,
     bar shift=0pt,
     bar width=6.2pt,
@@ -454,11 +467,13 @@ Mean gate values calculated for the 17 features are presented in Fig.~\ref{fig:f
 \end{tikzpicture}
 \caption{Mean learned gate value for each of the 17 features, grouped by signal type.}
 \label{fig:feature_importance}
+
+{\scriptsize\textit{Source: Authors' experimental results.}}
 \end{figure}
 
 \subsection{Ablation Study}
 
-The results of the ablation study are presented in Tables~\ref{tab:merged_ablation} and~\ref{tab:ablation_class_f1} and Fig.~\ref{fig:ablation_chart}. Model A1 Full got 0.8164 for accuracy and 0.3660 for macro-$\text{F}_1$. For reference, the scores reported in Tables~\ref{tab:merged_results} and~\ref{tab:baseline_class_f1} are 0.8898 and 0.3796, respectively. During early stopping using validation set macro-$\text{F}_1$, the independent ablation sweep focused more on the minority class. Therefore, scores for each model in the ablation study tables should be compared to the scores of Model A1 in the same ablation setup.
+The results of the ablation study are presented in Tables~\ref{tab:merged_ablation} and~\ref{tab:ablation_class_f1} and Figure~\ref{fig:ablation_chart}. Model A1 Full got 0.8164 for accuracy and 0.3660 for macro-$\text{F}_1$. For reference, the scores reported in Tables~\ref{tab:merged_results} and~\ref{tab:baseline_class_f1} are 0.8898 and 0.3796, respectively. During early stopping using validation set macro-$\text{F}_1$, the independent ablation sweep focused more on the minority class. Therefore, scores for each model in the ablation study tables should be compared to the scores of Model A1 in the same ablation setup.
 
 % FIGURE 4: Ablation Study
 \begin{figure}[H]
@@ -466,11 +481,11 @@ The results of the ablation study are presented in Tables~\ref{tab:merged_ablati
 \begin{tikzpicture}
 \begin{axis}[
     width=0.96\columnwidth,
-    height=4.2cm,
+    height=4.1cm,
     ybar=2pt,
     bar width=8pt,
     ymin=0,
-    ymax=1.14,
+    ymax=1.34,
     clip=false,
     ylabel={Score},
     ylabel style={font=\scriptsize},
@@ -507,6 +522,7 @@ The results of the ablation study are presented in Tables~\ref{tab:merged_ablati
         rotate=90,
         anchor=west,
         /pgf/number format/fixed,
+        /pgf/number format/fixed zerofill,
         /pgf/number format/precision=3
     },
     every axis plot/.append style={draw=none},
@@ -534,12 +550,15 @@ The results of the ablation study are presented in Tables~\ref{tab:merged_ablati
 \end{tikzpicture}
 \caption{Macro-F1 and accuracy for the six ablation configurations on the test set.}
 \label{fig:ablation_chart}
+
+{\scriptsize\textit{Source: Authors' ablation experiments.}}
 \end{figure}
 
 \begin{table}[t]
 \centering
 \caption{Ablation: Overall Metrics}
 \label{tab:merged_ablation}
+{\scriptsize\textit{Source: Authors' ablation experiments.}}\\[2pt]
 \scriptsize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}l c c c c c c@{}}
@@ -560,6 +579,7 @@ A6 -Gate & 17 & 0.8025 & 0.3707 & 0.4027 & 0.3763 & 0.8239 \\
 \centering
 \caption{Ablation: Class-Wise F1-Scores}
 \label{tab:ablation_class_f1}
+{\scriptsize\textit{Source: Authors' ablation experiments.}}\\[2pt]
 \scriptsize
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}l c c c@{}}
@@ -576,7 +596,36 @@ A6 -Gate & 0.8943 & 0.1398 & 0.0948 \\
 \end{tabular}
 \end{table}
 
-The macro-$\text{F}_1$ scores for the six configurations vary between 0.3582 and 0.3763. Configuration A5 (no NLI component) had the lowest score. Model A6, which does not employ any gating, achieves a macro-$\text{F}_1$ score (0.3763) which is higher than the score of the full model (0.3660) and is better in classifying claims as ``Unverified'' (0.0948 against 0.0189). Model A1 is marginally better at recognizing ``Contradicted'' claims (0.1766 against 0.1398). Consequently, using the reliability gate seems counterproductive. Furthermore, eliminating the reliability, agreement and similarity components hardly affects the macro-$\text{F}_1$ score. To better interpret the findings, and to avoid fluctuations based on randomness, more evaluation on different random seeds would be useful.
+Macro-$\text{F}_1$ values range from 0.3582 to 0.3763. The lowest value was achieved by configuration A5 (without NLI). Model A6 (which does not use any gating mechanisms) achieves a higher macro-$\text{F}_1$ value (0.3763) than A1 (0.3660) as it identifies more ``Unverified'' statements (0.0948) compared to A1 (0.0189). However, as shown in Tables~\ref{tab:merged_ablation} and~\ref{tab:ablation_class_f1}, models with the gate (A1) achieve improved accuracy (0.8164 vs. 0.8025), macro-recall (0.4276 vs. 0.4027), ``Supported'' $\text{F}_1$ (0.9024 vs. 0.8943) and ``Contradicted'' $\text{F}_1$ (0.1766 vs. 0.1398) compared to models without the gate. For unweighted learning, there is no skip connection for $g \in (0,1)$ and therefore, low confidence regarding infrequent ``Unverified'' statements is reduced prior to being processed by the MLP. Predictions then revert to ``Supported''. When under-sampled classes are assigned greater loss importance (Section~\ref{sec:weighted_ce}), the gated model also outperforms A6 on macro-$\text{F}_1$. As noted earlier, however, several random seeds must be used to assess minor differences in results.
+
+\subsection{Class-Weighted Cross-Entropy Evaluation}
+\label{sec:weighted_ce}
+
+To explore further, we conducted a class-weighted cross-entropy experiment using a re-generated 85/15 division of the original 97,852 training set (83,041 training and 14,811 validation) and evaluated on the same 16,649 test set. As shown in Table~\ref{tab:weighted_ce}, all models were trained using this data. Three different weighting schemes were used -- standard cross-entropy; reduced inverse frequency weighting (with weights $\propto n_k^{-0.5}$ resulting in $[0.336, 1.500, 1.164]$ for Supported, Contradicted and Unverified respectively); and fully balanced inverse frequency weighting (with weights $\propto n_k^{-1}$ resulting in $[0.378, 7.526, 4.536]$).
+
+\begin{table}[H]
+\centering
+\caption{Weighted Cross-Entropy and Gate Comparison (Test Set)}
+\label{tab:weighted_ce}
+{\scriptsize\textit{Source: Authors' weighted cross-entropy experiments.}}\\[2pt]
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}l c c c c c c@{}}
+\toprule
+\textbf{Configuration} & \textbf{Acc.} & \textbf{Rec. M} & \textbf{F1 M} & \textbf{Supp.} & \textbf{Cont.} & \textbf{Unver.} \\
+\midrule
+TRUVI-EV (Unweighted) & \textbf{0.9095} & 0.3365 & 0.3243 & \textbf{0.9526} & 0.0202 & 0.0000 \\
+TRUVI-EV ($\alpha=0.5$) & 0.8958 & 0.3830 & \textbf{0.3783} & 0.9457 & \textbf{0.1892} & 0.0000 \\
+TRUVI-EV (Balanced) & 0.5573 & \textbf{0.4752} & 0.3270 & 0.7131 & 0.1559 & \textbf{0.1121} \\
+\midrule
+A2 -Reliability ($\alpha=0.5$) & 0.8950 & 0.3793 & 0.3744 & 0.9451 & 0.1781 & 0.0000 \\
+A5 -NLI ($\alpha=0.5$) & 0.9007 & 0.3646 & 0.3636 & 0.9480 & 0.1429 & 0.0000 \\
+A6 -Gate ($\alpha=0.5$) & 0.8974 & 0.3785 & 0.3756 & 0.9463 & 0.1803 & 0.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Applying weighted learning (with $\alpha=0.5$) improves both macro-$\text{F}_1$ (to 0.3783 from 0.3243) and ``Contradicted'' $\text{F}_1$ (to 0.1892 from 0.0202) -- whilst maintaining an accuracy of 0.8958. For $\alpha=0.5$, the fully-gated model achieves both higher macro-$\text{F}_1$ and ``Contradicted'' $\text{F}_1$ than the non-gated MLP model (A6) -- 0.3783 vs. 0.3756 and 0.1892 vs. 0.1803 respectively. Excluding either NLI (A5) or reliability information (A2) reduces both measures. Further, using fully-balanced weights increases macro-recall to 0.4752 and produces an ``Unverified'' $\text{F}_1$ of 0.1121 comparable to baseline B5 (0.1139) which also employs a balanced logistic regression approach. However, substantial weights for the minority classes produce numerous false positives out of the ``Supported'' class and reduce both accuracy (to 0.5573) and macro-$\text{F}_1$ (to 0.3270). As noted earlier, class-weights alter the precision-recall balance but minority classes continue to overlap in the feature space.
 
 \subsection{Error Analysis}
 
@@ -586,6 +635,7 @@ In Table~\ref{tab:error_types} we perform error analysis on the 2,975 errors (17
 \centering
 \caption{Test Error Type Distribution}
 \label{tab:error_types}
+{\scriptsize\textit{Source: Authors' error analysis.}}\\[2pt]
 \scriptsize
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}l r r@{}}
@@ -606,7 +656,7 @@ CONTRADICTED $\rightarrow$ UNVERIFIED & 6 & 0.2\% \\
 
 \subsection{Limitations and Future Work}
 
-The system is poorly equipped to determine whether claims are Contradicted or Unverified. At present, the 3-class verification is based on span annotations for an unrelated task. There are several other areas that are outside the scope of our evaluation such as the performance of the sentence splitter used for claim extraction, the level of claim retrieval, and the corpus used. We also did not perform any statistical testing and ran only single evaluations as we trained only one model. In order to utilize reliability features, there needs to be document level metadata, which is typically absent in web corpora. In future work, alternative loss functions, such as focal loss, oversampling of minor classes, adjusting the prediction threshold based on the validation set, confusion matrix generation of the various classes, and human evaluation, could be investigated. It would also be useful to evaluate predictions on a test set that contains the true 3 classes.
+The system is poorly equipped to determine whether claims are Contradicted or Unverified. At present, the 3-class verification is based on span annotations for an unrelated task. There are several other areas that are outside the scope of our evaluation such as the performance of the sentence splitter used for claim extraction, the level of claim retrieval, and the corpus used. We also did not perform any statistical testing and ran only single evaluations as we trained only one model. In order to utilize reliability features, there needs to be document level metadata, which is typically absent in web corpora. Further, we could explore adding a bypass to the reliability gate to prevent highly suppressed low strength signals, and optimise decision thresholds using a validation data-set. Evaluating using a standard benchmark which provides 3-class claims would also be useful.
 
 \subsection{Practical Implications}
 
@@ -614,70 +664,36 @@ Currently, TRUVI-EV should not be used as an automated claim verification tool. 
 
 \section{Conclusion}
 
-We proposed TRUVI-EV, a framework to dynamicly integrate NLI, semantic similarity, and retrieval reliability to verify claims. While the framework outperformed the five baselines with respect to accuracy and macro-$\text{F}_1$, it performed worse than predicting the majority class. Additionally, TRUVI-EV did not identify unverified claims in the test set. At present, TRUVI-EV should be considered as a baseline system to explore verification of claims using multiple evidence as opposed to a complete solution. Such complete claim verification systems need to address issues with class imbalance and extraction of claims first.
+We proposed TRUVI-EV, a framework to dynamically integrate NLI, semantic similarity, and retrieval reliability to verify claims. While the framework outperformed the five baselines with respect to accuracy and macro-$\text{F}_1$, it performed worse than predicting the majority class on raw accuracy. Using reliability gates allows us to identify conflicting statements and outperform an ungated MLP when using reduced class-specific weights ($\alpha=0.5$). Further, fully balanced class-weights allow ``Unverified'' predictions to be recovered ($\text{F}_1 = 0.1121$) albeit at the cost of reducing overall prediction accuracy to 0.5573. For now TRUVI-EV can be used as a starting point to investigate multi-source based approaches for verifying claims -- rather than providing an end-to-end solution. End-to-end solutions will also need to overcome problems relating to both unbalanced data and identifying claims.
 
-\begin{thebibliography}{12}
+\section*{References}
+\begin{list}{}{\setlength{\leftmargin}{1.1em}\setlength{\itemindent}{-1.1em}\setlength{\itemsep}{2.0pt}\setlength{\parsep}{0pt}}
+\scriptsize\linespread{1.02}\selectfont
 
-\bibitem{manakul2023selfcheckgpt}
-P.~Manakul, A.~Liusie, and M.~J.~F. Gales,
-``SelfCheckGPT: Zero-Resource Black-Box Hallucination Detection for Generative Large Language Models,''
-in \textit{Proc. EMNLP}, 2023.
+\item Akbar, S.A., Hossain, M.M., Wood, T., Chin, S.-C., Salinas, E.M., Alvarez, V. and Cornejo, E. (2024) `HalluMeasure: Fine-grained Hallucination Measurement Using Chain-of-Thought Reasoning', \textit{Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing (EMNLP)}.
 
-\bibitem{min2023factscore}
-S.~Min et al.,
-``FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation,''
-in \textit{Proc. EMNLP}, 2023.
+\item Chen, C., Liu, K., Chen, Z., Gu, Y., Wu, Y., Tao, M., Fu, Z. and Ye, J. (2024) `INSIDE: LLMs' Internal States Retain the Power of Hallucination Detection', \textit{Proceedings of the International Conference on Learning Representations (ICLR)}.
 
-\bibitem{hu2024knowledge}
-X.~Hu et al.,
-``Knowledge-Centric Hallucination Detection,''
-in \textit{Proc. EMNLP}, 2024.
+\item Hu, X., Ru, D., Qiu, L., Guo, Q., Zhang, T., Xu, Y., Luo, Y., Liu, P., Zhang, Y. and Zhang, Z. (2024a) `Knowledge-Centric Hallucination Detection', \textit{Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing (EMNLP)}.
 
-\bibitem{niu2024ragtruth}
-C.~Niu et al.,
-``RAGTruth: A Hallucination Corpus for Developing Trustworthy Retrieval-Augmented Language Models,''
-in \textit{Proc. ACL}, pp. 10862--10878, 2024.
+\item Hu, X., Zhang, Y., Peng, R., Zhang, H., Wu, C., Chen, G. and Zhao, J. (2024b) `Embedding and Gradient Say Wrong: A White-Box Method for Hallucination Detection', \textit{Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing (EMNLP)}.
 
-\bibitem{su2024unsupervised}
-W.~Su et al.,
-``Unsupervised Real-Time Hallucination Detection based on the Internal States of Large Language Models,''
-\textit{Findings of ACL}, 2024.
+\item Manakul, P., Liusie, A. and Gales, M.J.F. (2023) `SelfCheckGPT: Zero-Resource Black-Box Hallucination Detection for Generative Large Language Models', \textit{Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing (EMNLP)}.
 
-\bibitem{chen2024inside}
-C.~Chen et al.,
-``INSIDE: LLMs' Internal States Retain the Power of Hallucination Detection,''
-in \textit{Proc. ICLR}, 2024.
+\item Min, S., Krishna, K., Lyu, X., Lewis, M., Yih, W., Koh, P.W., Iyyer, M., Zettlemoyer, L. and Hajishirzi, H. (2023) `FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation', \textit{Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing (EMNLP)}.
 
-\bibitem{hu2024embedding}
-X.~Hu et al.,
-``Embedding and Gradient Say Wrong: A White-Box Method for Hallucination Detection,''
-in \textit{Proc. EMNLP}, 2024.
+\item Niu, C., Wu, Y., Zhu, J., Xu, S., Shum, K., Zhong, R., Song, J. and Zhang, T. (2024) `RAGTruth: A Hallucination Corpus for Developing Trustworthy Retrieval-Augmented Language Models', \textit{Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (ACL)}, pp. 10862--10878.
 
-\bibitem{akbar2024hallumeasure}
-S.~A. Akbar et al.,
-``HalluMeasure: Fine-grained Hallucination Measurement Using Chain-of-Thought Reasoning,''
-in \textit{Proc. EMNLP}, 2024.
+\item Pang, J., Cheng, R., Ye, Z., Ma, X., Wu, Z., Huang, X. and Jiang, Y.-G. (2026) `Steering the Verifiability of Multimodal AI Hallucinations', \textit{arXiv preprint arXiv:2604.06714}.
 
-\bibitem{yu2024mechanistic}
-L.~Yu, M.~Cao, J.~C.~K. Cheung, and Y.~Dong,
-``Mechanistic Understanding and Mitigation of Language Model Non-Factual Hallucinations,''
-\textit{Findings of EMNLP}, 2024.
+\item Su, W., Wang, C., Ai, Q., Hu, Y., Wu, Z., Zhou, Y. and Liu, Y. (2024) `Unsupervised Real-Time Hallucination Detection based on the Internal States of Large Language Models', \textit{Findings of the Association for Computational Linguistics (ACL)}.
 
-\bibitem{xiao2025detecting}
-W.~Xiao et al.,
-``Detecting and Mitigating Hallucination in Large Vision Language Models via Fine-Grained AI Feedback,''
-in \textit{Proc. AAAI}, 2025.
+\item Sun, Y., Sheng, D., Zhou, Z. and Wu, Y. (2024) `AI hallucination: towards a comprehensive classification of distorted information in artificial intelligence-generated content', \textit{Humanities and Social Sciences Communications}.
 
-\bibitem{sun2024ai}
-Y.~Sun et al.,
-``AI hallucination: towards a comprehensive classification of distorted information in artificial intelligence-generated content,''
-\textit{Humanities and Social Sciences Communications}, 2024.
+\item Xiao, W., Huang, Z., Gan, L., He, W., Li, H., Yu, Z., Shu, F., Jiang, H. and Zhu, L. (2025) `Detecting and Mitigating Hallucination in Large Vision Language Models via Fine-Grained AI Feedback', \textit{Proceedings of the AAAI Conference on Artificial Intelligence}.
 
-\bibitem{pang2026steering}
-J.~Pang et al.,
-``Steering the Verifiability of Multimodal AI Hallucinations,''
-\textit{arXiv preprint arXiv:2604.06714}, 2026.
+\item Yu, L., Cao, M., Cheung, J.C.K. and Dong, Y. (2024) `Mechanistic Understanding and Mitigation of Language Model Non-Factual Hallucinations', \textit{Findings of the Association for Computational Linguistics (EMNLP)}.
 
-\end{thebibliography}
+\end{list}
 
 \end{document}

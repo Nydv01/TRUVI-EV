@@ -1,0 +1,104 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{titlesec}
+\usepackage{microtype}
+
+\definecolor{AcademicNavy}{HTML}{1B365D}
+\definecolor{MutedGray}{HTML}{4A5568}
+
+\titleformat{\section}{\large\bfseries\color{AcademicNavy}}{}{0em}{}[\vspace{-0.35em}\rule{\linewidth}{0.5pt}]
+\titleformat{\subsection}{\normalsize\bfseries\color{black}}{}{0em}{}
+
+\newenvironment{reviewerquote}{%
+  \par\smallskip\noindent
+  \begingroup\leftskip=1.2em\rightskip=0.8em\color{MutedGray}\itshape
+}{%
+  \par\endgroup\smallskip
+}
+
+\begin{document}
+
+\begin{center}
+    {\Large\bfseries Author Response to Reviewers}\\[0.5em]
+    {\normalsize\bfseries Paper ID: 307}\\[0.3em]
+    {\normalsize\itshape ``TRUVI-EV: Reliability-Gated Multi-Signal Claim Verification for Hallucination Detection in Large Language Models''}\\[0.35em]
+    {\small Nitin Yadav, Kanak Holkar, Nirved Kamble, and Vipin Jain}\\
+    {\small School of Computer Science and Engineering (SCOPE), VIT Bhopal University}
+\end{center}
+
+\vspace{0.25em}
+\noindent\rule{\linewidth}{0.8pt}
+\vspace{0.2em}
+
+\noindent Dear Editors and Reviewers,
+
+Thank you for considering our work and agreeing to accept it for publication following some minor modifications. Below we provide responses to each of the reviewers' comments and describe further experiments and modifications performed. A version of the manuscript with all changes highlighted in blue is attached as supplementary material, while the main manuscript submission contains the clean updated final version.
+
+\section*{Response to Reviewer 1}
+
+\begin{reviewerquote}
+Overall Recommendation: Strongly Accepted (Impact: 5; Detailed Feedback: Accepted).
+\end{reviewerquote}
+
+\noindent\textbf{Response:} We thank Reviewer~1 for favourably assessing our work and recommending `Strong Accept'. We also amended some punctuation in authors' emails, clarified Precision and Recall (Section~IV-B), removed a duplicated paragraph (Section~III), and corrected the Conclusion.
+
+\section*{Response to Reviewer 2}
+
+\subsection*{Comment 1}
+\begin{reviewerquote}
+``What is the importance of reliability gate as removing it improves the f1 score. It was not super clear.''
+\end{reviewerquote}
+
+\noindent\textbf{Response:} Thank you. We have provided further information regarding the function and impact of the reliability gate in Sections~III-C, V-B, V-C, V-D (Table~IX), V-F, and~VI. Specifically:
+
+\begin{enumerate}[leftmargin=1.5em, itemsep=0.45em]
+    \item Even in an unweighted ablation analysis (Tables~VI and~VII; Section~V-C), retaining the reliability gate (A1) produces better results than removing it (A6) for Accuracy (0.8164 vs.\ 0.8025), Macro-Recall (0.4276 vs.\ 0.4027), and both Supported and Contradicted $\text{F}_1$ scores (0.9024 vs.\ 0.8943 and 0.1766 vs.\ 0.1398 respectively). Model~A6 achieved a better Macro-$\text{F}_1$ (0.3763 vs.\ 0.3660) due to identifying more Unverified statements (0.0948 vs.\ 0.0189).
+    \item As there is no skip-connection associated with reliability gate $g$ (which takes values between 0 and 1), low confidence in infrequent Unverified statements is muted prior to being passed to the MLP when using unweighted cross-entropy -- resulting in model predictions defaulting to Supported. As noted in Section~V-F, we have also proposed adding a bypass (skip-connection) to the reliability gate for future work.
+    \item Using weighted cross-entropy ($\alpha=0.5$) in our additional analysis (Section~V-D; Table~IX), the gated model produced both improved Macro-$\text{F}_1$ (0.3783 vs.\ 0.3756) and Contradicted $\text{F}_1$ (0.1892 vs.\ 0.1803) compared to the ungated MLP (A6), demonstrating that gated models do benefit once greater weight is placed on under-represented classes when calculating losses.
+\end{enumerate}
+
+\subsection*{Comment 2}
+\begin{reviewerquote}
+``I see a big class imbalance in the training dataset, so consider using weighted cross-entropy so that minority class loss can be penalized correctly.''
+\end{reviewerquote}
+
+\noindent\textbf{Response:} As requested, we conducted weighted cross-entropy analyses based on a re-generated 85/15 split of responses (83,041 training and 14,811 validation) and tested on the same set of 16,649 test statements (see new Section~V-D and Table~IX). Furthermore, we noted in Section~IV-A that logistic regression baseline models B1--B3 and B5 already apply class-balanced weights. We then analysed three different weighting approaches together with relevant weighted ablated models (A2, A5, and A6) for TRUVI-EV and obtained:
+
+\begin{itemize}[leftmargin=1.5em, itemsep=0.35em]
+    \item \textbf{Unweighted CE:} Acc = 0.9095, Macro-$\text{F}_1$ = 0.3243, Contradicted $\text{F}_1$ = 0.0202, Unverified $\text{F}_1$ = 0.0000.
+    \item \textbf{Reduced inverse frequency weights ($\alpha=0.5$; weights $[0.336, 1.500, 1.164]$):} Acc = 0.8958, Macro-$\text{F}_1$ = 0.3783 ($+0.0540$), Contradicted $\text{F}_1$ = 0.1892 ($+0.1690$), Unverified $\text{F}_1$ = 0.0000.
+    \item \textbf{Fully balanced inverse frequency weights ($[0.378, 7.526, 4.536]$):} Acc = 0.5573, Macro-Recall = 0.4752, Macro-$\text{F}_1$ = 0.3270, Contradicted $\text{F}_1$ = 0.1559, Unverified $\text{F}_1$ = 0.1121.
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\small
+\caption*{Summary of Weighted Cross-Entropy and Gate Ablation Results (16,649 Test Claims)}
+\begin{tabular}{@{}l c c c c c c@{}}
+\toprule
+\textbf{Configuration} & \textbf{Acc.} & \textbf{Rec.\ M} & \textbf{F1 M} & \textbf{Supp.} & \textbf{Cont.} & \textbf{Unver.} \\
+\midrule
+TRUVI-EV (Unweighted) & \textbf{0.9095} & 0.3365 & 0.3243 & \textbf{0.9526} & 0.0202 & 0.0000 \\
+TRUVI-EV ($\alpha=0.5$) & 0.8958 & 0.3830 & \textbf{0.3783} & 0.9457 & \textbf{0.1892} & 0.0000 \\
+TRUVI-EV (Balanced) & 0.5573 & \textbf{0.4752} & 0.3270 & 0.7131 & 0.1559 & \textbf{0.1121} \\
+\midrule
+A2 -Reliability ($\alpha=0.5$) & 0.8950 & 0.3793 & 0.3744 & 0.9451 & 0.1781 & 0.0000 \\
+A5 -NLI ($\alpha=0.5$) & 0.9007 & 0.3646 & 0.3636 & 0.9480 & 0.1429 & 0.0000 \\
+A6 -Gate ($\alpha=0.5$) & 0.8974 & 0.3785 & 0.3756 & 0.9463 & 0.1803 & 0.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As indicated, applying a partially weighted approach ($\alpha=0.5$) effectively enhances both Contradicted identification and Macro-$\text{F}_1$ while maintaining 0.8958 Accuracy. However, fully balanced weights recapture Unverified predictions ($\text{F}_1 = 0.1121$ -- similar to that of the balanced baseline model B5 at 0.1139 on this split, vs.\ 0.1104 in Table~V) at the cost of reducing overall accuracy due to overlapping features. These results have been incorporated into Sections~V-D (Table~IX) and~VI.
+
+\end{document}
